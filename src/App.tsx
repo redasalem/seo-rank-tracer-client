@@ -21,6 +21,7 @@ const CompleteRegistration = lazy(() => import("./pages/CompleteRegistration"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Analyze = lazy(() => import("./pages/Analyze"));
 const Report = lazy(() => import("./pages/Report"));
+const PublicReport = lazy(() => import("./pages/PublicReport"));
 const History = lazy(() => import("./pages/History"));
 const RankTracker = lazy(() => import("./pages/RankTracker"));
 const RankDetail = lazy(() => import("./pages/RankDetail"));
@@ -57,7 +58,7 @@ export default function App() {
         }
     }, [location]);
 
-    const hideNavbar = ["/login", "/register", "/forgot-password"].includes(location.pathname) || location.pathname.startsWith("/reset-password") || location.pathname.startsWith("/verify-email") || location.pathname.startsWith("/register/complete") || location.pathname.startsWith("/admin");
+    const hideNavbar = ["/login", "/register", "/forgot-password"].includes(location.pathname) || location.pathname.startsWith("/reset-password") || location.pathname.startsWith("/verify-email") || location.pathname.startsWith("/register/complete") || location.pathname.startsWith("/share/") || location.pathname.startsWith("/admin");
 
     return (
         <ErrorBoundary>
@@ -98,6 +99,7 @@ export default function App() {
                     <Route path="/verify-email/:token" element={user ? <Navigate to='/dashboard' /> : <PageTransition><VerifyEmail /></PageTransition>} />
                     <Route path="/privacy-policy" element={<PageTransition><PrivacyPolicy /></PageTransition>} />
                     <Route path="/terms-of-service" element={<PageTransition><TermsOfService /></PageTransition>} />
+                    <Route path="/share/:token" element={<PageTransition><PublicReport /></PageTransition>} />
                     <Route element={<ProtectedRoute />}>
                         <Route path="/dashboard" element={<PageTransition><Dashboard /></PageTransition>} />
                         <Route path="/analyze" element={<PageTransition><Analyze /></PageTransition>} />

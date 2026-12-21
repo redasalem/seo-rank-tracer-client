@@ -3,10 +3,17 @@ import { MemoryRouter } from 'react-router-dom';
 import Home from '../pages/Home';
 import { vi } from 'vitest';
 
+vi.mock('../context/AppContext', () => ({
+    useApp: () => ({
+        user: null,
+        demoLogin: vi.fn().mockResolvedValue({ success: true }),
+    })
+}));
+
 // Mock the translations so we don't need real i18next initialized here
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string) => key,
+        t: (key: string, opts?: { returnObjects?: boolean }) => (opts?.returnObjects ? [] : key),
         i18n: { language: 'en' }
     })
 }));
@@ -25,7 +32,7 @@ describe('Landing Page', () => {
         expect(screen.getByText('hero.subtitle')).toBeInTheDocument();
     });
 
-    it('renders the call to action buttons', () => {
+    it('renders the call to action buttons including 1-click demo', () => {
         render(
             <MemoryRouter>
                 <Home />
@@ -35,5 +42,8 @@ describe('Landing Page', () => {
         // Check for the Analyze button (key: hero.analyzeBtn)
         const analyzeBtn = screen.getByText('hero.analyzeBtn');
         expect(analyzeBtn).toBeInTheDocument();
+
+        // Check for the 1-click Live Demo CTA
+        expect(screen.getByText(/Try Interactive Live Demo/i)).toBeInTheDocument();
     });
 });

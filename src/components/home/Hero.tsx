@@ -1,9 +1,11 @@
-import { SearchIcon, ArrowRightIcon, Zap, Brain, Globe, Star, BarChart3, TrendingUp } from "lucide-react";
+import { SearchIcon, ArrowRightIcon, Zap, Brain, Globe, Star, BarChart3, TrendingUp, Sparkles, Loader2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { HomeWave } from "../../assets/assets";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion, useInView } from "framer-motion";
+import { useApp } from "../../context/AppContext";
+import toast from "react-hot-toast";
 
 // Isolated Animated Counter Component (Pure and clean)
 function AnimatedStat({ end, duration = 2000, suffix = "", formatK = false }: { end: number; duration?: number; suffix?: string; formatK?: boolean }) {
@@ -81,13 +83,31 @@ function FloatingParticles() {
 
 export default function Hero() {
     const { t, i18n } = useTranslation();
+    const { demoLogin, user } = useApp();
     const [url, setUrl] = useState("");
+    const [demoLoading, setDemoLoading] = useState(false);
     const navigate = useNavigate();
     const shouldReduce = useReducedMotion();
 
     const handleQuickAnalyze = (e: React.FormEvent) => {
         e.preventDefault();
         navigate(`/analyze?url=${encodeURIComponent(url)}`);
+    };
+
+    const handleTryDemo = async () => {
+        if (user) {
+            navigate("/dashboard");
+            return;
+        }
+        setDemoLoading(true);
+        const res = await demoLogin();
+        setDemoLoading(false);
+        if (res.success) {
+            toast.success(i18n.language === "ar" ? "تم فتح مساحة العرض التفاعلي بنجاح!" : "Welcome to the interactive RankBoost Demo!");
+            navigate("/dashboard");
+        } else {
+            toast.error(res.message || "Failed to launch demo");
+        }
     };
 
     return (
@@ -149,11 +169,29 @@ export default function Hero() {
                 </div>
             </motion.form>
 
+            <motion.div
+                initial={shouldReduce ? {} : { opacity: 0, y: 12 }}
+                animate={shouldReduce ? {} : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.4 }}
+                className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3"
+            >
+                <button
+                    type="button"
+                    onClick={handleTryDemo}
+                    disabled={demoLoading}
+                    id="hero-demo-btn"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-sm font-semibold transition-all hover:scale-[1.03] disabled:opacity-60"
+                >
+                    {demoLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                    {i18n.language === "ar" ? "جرّب النسخة التفاعلية فوراً (بدون تسجيل)" : "Try Interactive Live Demo (No Sign-Up)"}
+                </button>
+            </motion.div>
+
             <motion.p
                 initial={shouldReduce ? {} : { opacity: 0 }}
                 animate={shouldReduce ? {} : { opacity: 1 }}
                 transition={{ duration: 0.5, delay: 0.5 }}
-                className="text-muted-foreground/60 text-sm mt-6 font-medium"
+                className="text-muted-foreground/60 text-sm mt-4 font-medium"
             >
                 {t("hero.disclaimer")}
             </motion.p>

@@ -92,7 +92,11 @@ export default function Navbar() {
                                         {user.name.charAt(0).toUpperCase()}
                                     </div>
                                     <span className="text-foreground font-medium max-w-[80px] sm:max-w-[120px] truncate" title={user.name}>{user.name}</span>
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase bg-accent/10 border border-accent/15 text-accent shrink-0">{user.plan}</span>
+                                    {user.isDemo ? (
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 shrink-0">DEMO</span>
+                                    ) : (
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase bg-accent/10 border border-accent/15 text-accent shrink-0">{user.plan}</span>
+                                    )}
                                 </div>
                                 {user.role === 'admin' && (
                                     <Link to="/admin" className="p-2 text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 rounded-full transition-colors flex items-center justify-center" aria-label="Admin Panel" title="Admin Panel">

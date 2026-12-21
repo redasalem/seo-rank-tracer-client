@@ -20,6 +20,7 @@ export interface User {
     analysisCount?: number;
     reportFrequency?: 'weekly' | 'monthly' | 'off';
     language?: 'en' | 'ar';
+    isDemo?: boolean;
 }
 
 export interface KeywordData {
@@ -88,6 +89,7 @@ export interface AppContextType {
     loading: boolean;
     api: AxiosInstance;
     login: (email: string, password: string) => Promise<{ success: boolean, message?: string, notVerified?: boolean }>
+    demoLogin: () => Promise<{ success: boolean; message?: string }>
     register: (name: string, email: string, password: string) => Promise<{ success: boolean; message?: string; notVerified?: boolean }>
     requestRegistration: (email: string) => Promise<{ success: boolean, message?: string }>
     completeRegistration: (token: string, name: string, password: string) => Promise<{ success: boolean, message?: string }>
@@ -100,6 +102,8 @@ export interface AppContextType {
     refreshKeyword: (id: string) => Promise<{ success: boolean; message?: string }>;
     startAnalysis: (url: string) => Promise<{ success: boolean; message?: string; analysisId?: string }>;
     getAnalysis: (id: string) => Promise<{ success: boolean; data?: AnalysisRecord; message?: string }>;
+    toggleShareAnalysis: (id: string, enabled?: boolean) => Promise<{ success: boolean; isPublicShared?: boolean; shareToken?: string | null; message?: string }>;
+    getPublicAnalysis: (token: string) => Promise<{ success: boolean; data?: AnalysisRecord; message?: string }>;
     sendAiChatMessage: (id: string, message: string, history?: { role: string; content: string }[], language?: string) => Promise<{ success: boolean; reply?: string; message?: string }>;
     getAnalysisHistory: (params?: { page?: number, limit?: number }) => Promise<{ success: boolean; data?: AnalysisRecord[]; totalPages?: number; total?: number; page?: number; message?: string }>;
     updateProfile: (name: string, email: string, reportFrequency?: string, language?: string) => Promise<{ success: boolean; message?: string }>;
@@ -190,7 +194,8 @@ export function AddProvider({ children }: { children: ReactNode }) {
                             role: data.user.role,
                             analysisCount: data.user.analysisCount,
                             reportFrequency: data.user.reportFrequency,
-                            language: data.user.language
+                            language: data.user.language,
+                            isDemo: Boolean(data.user.isDemo)
                         });
                     }
                 }
@@ -214,7 +219,8 @@ export function AddProvider({ children }: { children: ReactNode }) {
                     role: data.user.role,
                     analysisCount: data.user.analysisCount,
                     reportFrequency: data.user.reportFrequency,
-                    language: data.user.language
+                    language: data.user.language,
+                    isDemo: Boolean(data.user.isDemo)
                 });
             }
         } catch {
@@ -261,6 +267,33 @@ export function AddProvider({ children }: { children: ReactNode }) {
             const notVerified = err.response?.data?.notVerified;
             const msg = err.response?.data?.message || "An error occurred during login";
             return { success: false, message: msg, notVerified };
+        }
+    };
+
+    const demoLogin = async (): Promise<{ success: boolean; message?: string }> => {
+        try {
+            const { data } = await api.post('/api/auth/demo');
+            if (data && data.token) {
+                localStorage.setItem("token", data.token);
+                settoken(data.token);
+                if (data.user) {
+                    setUser({
+                        id: data.user.id || data.user._id,
+                        name: data.user.name,
+                        email: data.user.email,
+                        plan: data.user.plan,
+                        role: data.user.role,
+                        analysisCount: data.user.analysisCount,
+                        reportFrequency: data.user.reportFrequency,
+                        language: data.user.language,
+                        isDemo: true
+                    });
+                }
+                return { success: true, message: data.message };
+            }
+            return { success: false, message: data.message || "Failed to start demo session" };
+        } catch (error: unknown) {
+            return { success: false, message: getAxiosErrorMessage(error, "Failed to start demo session") };
         }
     };
 
@@ -432,6 +465,24 @@ export function AddProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const toggleShareAnalysis = async (id: string, enabled?: boolean) => {
+        try {
+            const { data } = await api.post(`/api/analysis/${id}/share`, enabled === undefined ? {} : { enabled });
+            return { success: true, isPublicShared: data.isPublicShared, shareToken: data.shareToken };
+        } catch (error: unknown) {
+            return { success: false, message: getAxiosErrorMessage(error, "Failed to update sharing settings") };
+        }
+    };
+
+    const getPublicAnalysis = useCallback(async (shareToken: string) => {
+        try {
+            const { data } = await axios.get(`${BACKEND_URL}/api/analysis/public/${shareToken}`);
+            return { success: true, data: data.analysis };
+        } catch (error: unknown) {
+            return { success: false, message: getAxiosErrorMessage(error, "Shared report not found") };
+        }
+    }, []);
+
     const sendAiChatMessage = async (id: string, message: string, history: { role: string; content: string }[] = [], language: string = "en") => {
         try {
             const { data } = await api.post(`/api/analysis/${id}/ai-chat`, { message, history, language });
@@ -600,6 +651,7 @@ export function AddProvider({ children }: { children: ReactNode }) {
                 loading,
                 api,
                 login,
+                demoLogin,
                 register,
                 requestRegistration,
                 completeRegistration,
@@ -612,6 +664,8 @@ export function AddProvider({ children }: { children: ReactNode }) {
                 refreshKeyword,
                 startAnalysis,
                 getAnalysis,
+                toggleShareAnalysis,
+                getPublicAnalysis,
                 getAnalysisHistory,
                 sendAiChatMessage,
                 updateProfile,

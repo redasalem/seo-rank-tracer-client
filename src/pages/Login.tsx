@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Loader2, ChartNoAxesColumnIcon, Eye, EyeOff, User2Icon } from "lucide-react";
+import { Mail, Lock, Loader2, ChartNoAxesColumnIcon, Eye, EyeOff, User2Icon, Sparkles } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import toast from "react-hot-toast";
 import { useForm } from "react-hook-form";
@@ -11,15 +11,30 @@ import { useTranslation } from "react-i18next";
 type AuthFormValues = { name?: string; email: string; password?: string };
 
 export default function Login({ state }: { state: string }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const [isLoginState, setIsLoginState] = useState(state === "login");
     const [loading, setLoading] = useState(false);
+    const [demoLoading, setDemoLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [unverifiedEmail, setUnverifiedEmail] = useState("");
     const [resending, setResending] = useState(false);
     const [serverError, setServerError] = useState("");
-    const { login, register: registerUser, resendVerificationEmail } = useApp();
+    const { login, demoLogin, register: registerUser, resendVerificationEmail } = useApp();
+
+    const handleDemoLogin = async () => {
+        setDemoLoading(true);
+        setServerError("");
+        const res = await demoLogin();
+        setDemoLoading(false);
+        if (res.success) {
+            toast.success(i18n.language === "ar" ? "تم الدخول لحساب العرض التفاعلي بنجاح!" : "Signed in to Interactive Demo Workspace!");
+            navigate("/dashboard");
+        } else {
+            toast.error(res.message || "Failed to start demo session");
+            setServerError(res.message || "Failed to start demo session");
+        }
+    };
 
     const authSchema = useMemo(() => z.object({
         name: z.string().optional(),
@@ -203,6 +218,28 @@ export default function Login({ state }: { state: string }) {
                             style={{ color: "var(--background)" }}
                         >
                             {loading ? <Loader2 size={18} className="animate-spin" /> : isLoginState ? t("auth.login.signInBtn") : t("auth.login.createBtn")}
+                        </button>
+
+                        <div className="relative my-4">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t border-border" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-card px-2 text-muted-foreground">
+                                    {i18n.language === "ar" ? "أو جرّب فوراً" : "or explore instantly"}
+                                </span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleDemoLogin}
+                            disabled={demoLoading || loading}
+                            id="login-demo-btn"
+                            className="w-full py-2.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent border border-accent/25 text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                        >
+                            {demoLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                            {i18n.language === "ar" ? "دخول بضغطة واحدة لحساب العرض (Demo)" : "1-Click Live Demo Workspace"}
                         </button>
                         
                         {unverifiedEmail && (

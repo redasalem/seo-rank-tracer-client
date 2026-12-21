@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import ScoreGauge from "../components/ScoreGauge";
 import IssueCard from "../components/IssueCard";
-import { ArrowLeft, ArrowRight, Globe, Clock, FileText, Image, Link2, Heading, Tag, AlertCircle, ExternalLink, Type, Search, Download, Shield, FileCode, Bot, Map, Send, User, Loader2, Zap, Eye, CheckCircle2, XCircle, ChevronDown, ChevronUp, Activity } from "lucide-react";
+import SerpPreviewCard from "../components/SerpPreviewCard";
+import { ArrowLeft, ArrowRight, Globe, Clock, FileText, Image, Link2, Heading, Tag, AlertCircle, ExternalLink, Type, Search, Download, Shield, FileCode, Bot, Map, Send, User, Loader2, Zap, Eye, CheckCircle2, XCircle, ChevronDown, ChevronUp, Activity, Share2, Check, Copy } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useTranslation } from "react-i18next";
 import toast from 'react-hot-toast';
@@ -88,6 +89,8 @@ interface AnalysisData {
             category: string;
         }[];
     };
+    shareToken?: string | null;
+    isPublicShared?: boolean;
     chatHistory?: { role: "user" | "ai"; content: string; timestamp?: string }[];
 }
 
@@ -95,11 +98,13 @@ export default function Report() {
     const contentRef = useRef<HTMLDivElement>(null);
     const { t, i18n } = useTranslation();
     const { id } = useParams();
-    const { getAnalysis, sendAiChatMessage, exportAnalysisPdf } = useApp();
+    const { getAnalysis, sendAiChatMessage, exportAnalysisPdf, toggleShareAnalysis } = useApp();
     const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
     const [loading, setLoading] = useState(true);
     const [generatingAi, setGeneratingAi] = useState(false);
     const [exportingPdf, setExportingPdf] = useState(false);
+    const [sharing, setSharing] = useState(false);
+    const [copiedShare, setCopiedShare] = useState(false);
     const [error, setError] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
     const [chatHistory, setChatHistory] = useState<{ role: "user" | "ai", content: string }[]>([]);
@@ -128,6 +133,48 @@ export default function Report() {
             toast.error(res.message || t("report.pdfError"));
         }
         setExportingPdf(false);
+    };
+
+    const handleShareReport = async () => {
+        if (!id || !analysis || sharing) return;
+        if (analysis.isPublicShared && analysis.shareToken) {
+            const shareUrl = `${window.location.origin}/share/${analysis.shareToken}`;
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                setCopiedShare(true);
+                toast.success(i18n.language === "ar" ? "تم نسخ رابط التقرير العام!" : "Public report link copied!");
+                setTimeout(() => setCopiedShare(false), 2000);
+            } catch {
+                toast.error("Failed to copy link");
+            }
+            return;
+        }
+        setSharing(true);
+        const res = await toggleShareAnalysis(id, true);
+        setSharing(false);
+        if (res.success && res.shareToken) {
+            setAnalysis({ ...analysis, isPublicShared: true, shareToken: res.shareToken });
+            const shareUrl = `${window.location.origin}/share/${res.shareToken}`;
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                setCopiedShare(true);
+                setTimeout(() => setCopiedShare(false), 2000);
+            } catch { /* clipboard optional */ }
+            toast.success(i18n.language === "ar" ? "تم تفعيل المشاركة ونسخ الرابط!" : "Public share link created & copied!");
+        } else {
+            toast.error(res.message || "Failed to share report");
+        }
+    };
+
+    const handleRevokeShare = async () => {
+        if (!id || !analysis || sharing) return;
+        setSharing(true);
+        const res = await toggleShareAnalysis(id, false);
+        setSharing(false);
+        if (res.success) {
+            setAnalysis({ ...analysis, isPublicShared: false });
+            toast.success(i18n.language === "ar" ? "تم إيقاف الرابط العام" : "Public link disabled");
+        }
     };
 
     const fetchAnalysis = async () => {
@@ -266,10 +313,46 @@ export default function Report() {
                             </div>
                         </div>
                     </div>
-                    <button onClick={handleExportPdf} disabled={exportingPdf} className="bg-card border border-border px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition-colors flex items-center gap-2 self-start no-print disabled:opacity-50 disabled:cursor-not-allowed">
-                        {exportingPdf ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
-                        {exportingPdf ? t("report.exportingPdf") : t("report.exportPdf")}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 self-start no-print">
+                        <button
+                            onClick={handleShareReport}
+                            disabled={sharing}
+                            className={`border px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-50 ${
+                                analysis.isPublicShared
+                                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20"
+                                    : "bg-card border-border text-foreground hover:bg-muted"
+                            }`}
+                        >
+                            {sharing ? (
+                                <Loader2 size={16} className="animate-spin" />
+                            ) : copiedShare ? (
+                                <Check size={16} />
+                            ) : analysis.isPublicShared ? (
+                                <Copy size={16} />
+                            ) : (
+                                <Share2 size={16} />
+                            )}
+                            {analysis.isPublicShared
+                                ? copiedShare
+                                    ? i18n.language === "ar" ? "تم النسخ!" : "Copied!"
+                                    : i18n.language === "ar" ? "نسخ الرابط العام" : "Copy Public Link"
+                                : i18n.language === "ar" ? "مشاركة التقرير" : "Share Report"}
+                        </button>
+                        {analysis.isPublicShared && (
+                            <button
+                                onClick={handleRevokeShare}
+                                disabled={sharing}
+                                className="bg-card border border-border px-3 py-2.5 rounded-xl text-xs font-medium text-muted-foreground hover:text-danger hover:border-danger/30 transition-colors"
+                                title={i18n.language === "ar" ? "إيقاف المشاركة العامة" : "Revoke public link"}
+                            >
+                                {i18n.language === "ar" ? "إيقاف" : "Revoke"}
+                            </button>
+                        )}
+                        <button onClick={handleExportPdf} disabled={exportingPdf} className="bg-card border border-border px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                            {exportingPdf ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
+                            {exportingPdf ? t("report.exportingPdf") : t("report.exportPdf")}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Score Hero */}
@@ -476,6 +559,14 @@ export default function Report() {
                     </div>
 
                     <div className={activeTab === "meta" ? "block" : "hidden"}>
+                        <SerpPreviewCard
+                            url={analysis.url}
+                            initialTitle={analysis.metaData.title}
+                            initialDescription={analysis.metaData.description}
+                            ogTitle={analysis.metaData.ogTitle}
+                            ogDescription={analysis.metaData.ogDescription}
+                            ogImage={analysis.metaData.ogImage}
+                        />
                         <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
                             <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
                                 <FileText size={20} className="text-primary" />
