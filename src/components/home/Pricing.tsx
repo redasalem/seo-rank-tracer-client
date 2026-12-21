@@ -34,7 +34,7 @@ export default function Pricing() {
     const maxFeatures = (t("pricing.max.features", { returnObjects: true }) as string[]) || [];
 
     return (
-        <section className="relative md:min-h-screen flex flex-col justify-center items-center max-lg:py-24">
+        <section id="pricing" className="relative md:min-h-screen flex flex-col justify-center items-center max-lg:py-24">
             <div className="bg-dot-pattern absolute inset-0 -z-1 opacity-10"></div>
             <div className="max-w-6xl w-full mx-auto px-4 ">
                 <motion.div
@@ -88,7 +88,7 @@ export default function Pricing() {
                         className="relative rounded-3xl flex flex-col z-10 overflow-visible"
                     >
                         <div className="gradient-border rounded-3xl p-8 flex flex-col glass glow-pulse h-full">
-                            <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-accent to-blue-500 text-white text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(139,92,246,0.4)] z-20">
+                            <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-amber-400 text-white text-xs font-bold whitespace-nowrap shadow-[0_0_20px_rgba(167,139,250,0.45)] z-20">
                                 {t("pricing.pro.badge", "Most Popular")} ⭐
                             </div>
                             <h3 className="text-xl font-bold mb-1 text-foreground">{t("pricing.pro.name", "Pro")}</h3>
@@ -106,7 +106,7 @@ export default function Pricing() {
                                     </li>
                                 ))}
                             </ul>
-                            <Link to={proBtnLink} className="relative overflow-hidden block w-full py-3.5 rounded-xl bg-gradient-to-r from-accent to-blue-500 text-white font-bold text-center text-sm shadow-[0_0_20px_rgba(139,92,246,0.4)] hover:shadow-[0_0_30px_rgba(139,92,246,0.6)] hover:scale-[1.02] transition-all">
+                            <Link to={proBtnLink} className="relative overflow-hidden block w-full py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-center text-sm shadow-[0_0_24px_rgba(255,255,255,0.22)] hover:scale-[1.02] transition-all" style={{ color: "var(--background)" }}>
                                 <span className="relative z-10">{user?.plan === "pro" ? t("pricing.current_plan", "Current Plan") : t("pricing.pro.btn", "Upgrade to Pro")}</span>
                                 <div className="absolute inset-0 shimmer"></div>
                             </Link>
@@ -134,7 +134,7 @@ export default function Pricing() {
                                 </li>
                             ))}
                         </ul>
-                        <Link to={maxBtnLink} className="block w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-center text-sm shadow-[0_0_15px_rgba(147,51,234,0.3)] hover:shadow-[0_0_25px_rgba(147,51,234,0.5)] hover:scale-[1.02] transition-all">
+                        <Link to={maxBtnLink} className="block w-full py-3 rounded-full bg-gradient-to-r from-violet-600 to-amber-500 text-white font-bold text-center text-sm shadow-[0_0_18px_rgba(139,92,246,0.35)] hover:shadow-[0_0_28px_rgba(245,158,11,0.4)] hover:scale-[1.02] transition-all">
                             {user?.plan === "max" ? t("pricing.current_plan", "Current Plan") : t("pricing.max.btn", "Upgrade to Max")}
                         </Link>
                     </motion.div>
