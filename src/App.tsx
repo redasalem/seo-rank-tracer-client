@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { useEffect, lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
+import CommandPalette from "./components/CommandPalette";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Home from "./pages/Home";
@@ -84,6 +85,7 @@ export default function App() {
                 }}
             />
             {!hideNavbar && <Navbar />}
+            <CommandPalette />
             <Suspense fallback={
                 <div className="min-h-screen flex items-center justify-center">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

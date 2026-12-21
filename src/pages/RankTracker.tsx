@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Target, Plus, RefreshCw, Trash2, TrendingUp, TrendingDown, Minus, ExternalLink, Clock, Loader2, X, Search, Globe, AlertCircle, Eye, EyeOff, Filter, ArrowUpDown, Download, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { Target, Plus, RefreshCw, Trash2, TrendingUp, TrendingDown, Minus, ExternalLink, Clock, Loader2, X, Search, Globe, AlertCircle, Eye, EyeOff, Filter, ArrowUpDown, Download, Upload, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,9 @@ export default function RankTracker() {
     const [keywords, setKeywords] = useState<KeywordItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);
+    const [showImportModal, setShowImportModal] = useState(false);
+    const [csvText, setCsvText] = useState("");
+    const [importing, setImporting] = useState(false);
     const [newKeyword, setNewKeyword] = useState("");
     const [newUrl, setNewUrl] = useState("");
     const [country, setCountry] = useState("US");
@@ -41,7 +44,49 @@ export default function RankTracker() {
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
 
-    const { getKeywords, addKeyword, deleteKeyword, toggleKeyword, refreshKeyword } = useApp();
+    const { getKeywords, addKeyword, bulkAddKeywords, deleteKeyword, toggleKeyword, refreshKeyword } = useApp();
+
+    const parsedCsvItems = csvText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !line.toLowerCase().startsWith("keyword,"))
+        .map((line) => {
+            const parts = line.split(",").map((p) => p.replace(/^"|"$/g, "").trim());
+            return {
+                keyword: parts[0] || "",
+                url: parts[1] || "",
+                country: (parts[2] || "US").toUpperCase(),
+            };
+        })
+        .filter((item) => item.keyword && item.url);
+
+    const handleCsvFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            setCsvText(String(ev.target?.result || ""));
+        };
+        reader.readAsText(file);
+    };
+
+    const handleBulkImport = async () => {
+        if (parsedCsvItems.length === 0) {
+            toast.error(i18n.language === "ar" ? "لا توجد صفوف صالحة للاستيراد" : "No valid keyword rows found");
+            return;
+        }
+        setImporting(true);
+        const res = await bulkAddKeywords(parsedCsvItems);
+        setImporting(false);
+        if (res.success) {
+            toast.success(res.message || `Imported ${res.addedCount || 0} keywords!`);
+            setShowImportModal(false);
+            setCsvText("");
+            fetchKeywords();
+        } else {
+            toast.error(res.message || "Bulk import failed");
+        }
+    };
 
     const fetchKeywords = async () => {
         setLoading(true);
@@ -200,7 +245,11 @@ export default function RankTracker() {
                         </h1>
                         <p className="text-muted-foreground text-sm mt-1">{t("rankTracker.subtitle")}</p>
                     </div>
-                    <div className="flex gap-2 self-start">
+                    <div className="flex flex-wrap gap-2 self-start">
+                        <button onClick={() => setShowImportModal(true)} className="bg-card border border-border px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition-colors flex items-center gap-2">
+                            <Upload size={18} />
+                            {i18n.language === "ar" ? "استيراد CSV" : "Import CSV"}
+                        </button>
                         <button onClick={handleExportCSV} className="bg-card border border-border px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-muted transition-colors flex items-center gap-2">
                             <Download size={18} />
                             {t("rankTracker.exportBtn")}
@@ -495,6 +544,85 @@ export default function RankTracker() {
                                 )}
                             </button>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Bulk CSV Import Modal */}
+            {showImportModal && (
+                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4" onClick={() => setShowImportModal(false)}>
+                    <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 w-full max-w-lg shadow-xl" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                                <Upload size={20} className="text-accent" />
+                                {i18n.language === "ar" ? "استيراد كلمات مفتاحية (CSV)" : "Bulk Import Keywords (CSV)"}
+                            </h2>
+                            <button onClick={() => setShowImportModal(false)} className="text-muted-foreground hover:text-foreground">
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <p className="text-xs text-muted-foreground mb-3">
+                            {i18n.language === "ar"
+                                ? "ارفع ملف CSV أو الصق صفوف بصيغة: keyword, url, country (حتى 50 كلمة بالدفعة)."
+                                : "Upload a .csv file or paste lines formatted as: keyword, url, country (up to 50 per batch)."}
+                        </p>
+
+                        <label className="block mb-3">
+                            <input
+                                type="file"
+                                accept=".csv,.txt"
+                                onChange={handleCsvFileUpload}
+                                className="block w-full text-xs text-muted-foreground file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent/15 file:text-accent hover:file:bg-accent/25 cursor-pointer"
+                            />
+                        </label>
+
+                        <textarea
+                            rows={5}
+                            value={csvText}
+                            onChange={(e) => setCsvText(e.target.value)}
+                            placeholder={"seo audit tool, https://example.com, US\nrank tracker, https://example.com/ranks, EG"}
+                            className="w-full p-3 rounded-xl bg-muted/60 border border-border text-xs font-mono text-foreground outline-none focus:border-primary resize-none mb-3"
+                            dir="ltr"
+                        />
+
+                        {parsedCsvItems.length > 0 && (
+                            <div className="mb-4 max-h-32 overflow-y-auto rounded-xl border border-border bg-muted/30 p-2.5 text-xs space-y-1">
+                                <p className="font-semibold text-emerald-500 mb-1">
+                                    {i18n.language === "ar"
+                                        ? `تم التعرف على ${parsedCsvItems.length} كلمة مفتاحية:`
+                                        : `Preview (${parsedCsvItems.length} valid rows):`}
+                                </p>
+                                {parsedCsvItems.slice(0, 6).map((row, idx) => (
+                                    <div key={idx} className="flex items-center justify-between text-muted-foreground" dir="ltr">
+                                        <span className="truncate font-medium text-foreground">{row.keyword}</span>
+                                        <span className="truncate ml-2">{row.url} ({row.country})</span>
+                                    </div>
+                                ))}
+                                {parsedCsvItems.length > 6 && (
+                                    <p className="text-[11px] text-muted-foreground">+{parsedCsvItems.length - 6} more...</p>
+                                )}
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleBulkImport}
+                            disabled={importing || parsedCsvItems.length === 0}
+                            className="w-full py-3 rounded-xl bg-primary font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50"
+                            style={{ color: "var(--background)" }}
+                        >
+                            {importing ? (
+                                <Loader2 size={18} className="animate-spin" />
+                            ) : (
+                                <>
+                                    <Upload size={16} />
+                                    {i18n.language === "ar"
+                                        ? `استيراد ${parsedCsvItems.length} كلمة`
+                                        : `Import ${parsedCsvItems.length} Keyword${parsedCsvItems.length === 1 ? "" : "s"}`}
+                                </>
+                            )}
+                        </button>
                     </div>
                 </div>
             )}

@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 
 const STEPS = [
-    { icon: <GlobeIcon size={22} />, label: "Connecting to browser", desc: "Creating cloud browser session..." },
-    { icon: <FileSearchIcon size={22} />, label: "Scanning website", desc: "Extracting meta tags, links, images..." },
-    { icon: <BrainIcon size={22} />, label: "AI Analysis", desc: "Gemini is analyzing your SEO data..." },
+    { icon: <GlobeIcon size={22} />, label: "Fetching Page & SSL", desc: "Retrieving HTML, SSL certificate, and crawl files..." },
+    { icon: <FileSearchIcon size={22} />, label: "Scanning Technical SEO", desc: "Extracting meta tags, headings, links, images, and schema..." },
+    { icon: <BrainIcon size={22} />, label: "Lighthouse & Core Web Vitals", desc: "Measuring FCP, LCP, CLS, and performance scores..." },
     { icon: <CheckCircleIcon size={22} />, label: "Report Ready", desc: "Your SEO report is complete!" },
 ];
 

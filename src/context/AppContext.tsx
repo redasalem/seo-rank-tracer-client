@@ -117,6 +117,7 @@ export interface AppContextType {
     completeRegistration: (token: string, name: string, password: string) => Promise<{ success: boolean, message?: string }>
     logout: () => void;
     addKeyword: (data: KeywordData) => Promise<{ success: boolean; message?: string; tracking?: KeywordTracking }>;
+    bulkAddKeywords: (items: { keyword: string; url: string; country: string }[]) => Promise<{ success: boolean; addedCount?: number; skippedCount?: number; message?: string }>;
     getKeywords: (params?: { page?: number, limit?: number, search?: string, status?: string, sortBy?: string }) => Promise<{ success: boolean; data?: KeywordTracking[]; totalPages?: number; total?: number; page?: number; message?: string }>;
     getDashboardStats: () => Promise<{ success: boolean; data?: DashboardStats; message?: string }>;
     deleteKeyword: (id: string) => Promise<{ success: boolean; message?: string }>;
@@ -458,6 +459,15 @@ export function AddProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const bulkAddKeywords = async (items: { keyword: string; url: string; country: string }[]) => {
+        try {
+            const { data } = await api.post('/api/rank/bulk', { items });
+            return { success: true, addedCount: data.addedCount, skippedCount: data.skippedCount, message: data.message };
+        } catch (error: unknown) {
+            return { success: false, message: getAxiosErrorMessage(error, "Failed to import keywords") };
+        }
+    };
+
     const startAnalysis = async (url: string) => {
         try {
             const { data } = await api.post("/api/analysis/start", { url });
@@ -756,6 +766,7 @@ export function AddProvider({ children }: { children: ReactNode }) {
                 completeRegistration,
                 logout,
                 addKeyword,
+                bulkAddKeywords,
                 getKeywords,
                 getDashboardStats,
                 deleteKeyword,

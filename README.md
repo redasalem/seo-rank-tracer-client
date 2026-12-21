@@ -16,11 +16,12 @@ The sleek, modern user interface for the RankBoost application. Built with React
 
 ## 🚀 Features
 
-- **📊 Dashboard:** Comprehensive overview of your tracked keywords and their current search engine rankings.
-- **⚡ Real-time Tracking:** Monitor keyword positions and see historical changes.
-- **🔍 SEO Analysis:** Trigger deep SEO analysis for specific URLs and get actionable insights.
-- **🔐 Secure Authentication:** Seamless login and registration flows.
-- **📱 Responsive Design:** A beautiful, glassmorphic UI that works flawlessly on both desktop and mobile devices.
+- **✨ 1-Click Live Demo Workspace:** Instant recruiter-friendly sandbox login directly from the landing page with pre-seeded rank history, Lighthouse audits, and competitor data.
+- **⚔️ Head-to-Head Competitor Battle (`/compare`):** Audit two websites concurrently with side-by-side category bar charts, metric winner badges, and an AI outrank action plan.
+- **🤖 Streaming AI SEO Consultant (SSE):** Real-time token streaming from Google Gemini with quick-fix prompt chips and 1-click copyable HTML/JSON-LD code blocks.
+- **🔗 Public Shareable Reports & Live SERP/OG Simulator:** Generate revocable read-only client links (`/share/:token`) and preview/edit Google Desktop, Mobile, and OpenGraph social cards in real time.
+- **📊 Dashboard & Bulk CSV Rank Tracker:** Recharts rank history visualizations, bulk CSV keyword import/export, and cross-keyword competitor overlap insights.
+- **⌘K Command Palette & Bilingual RTL UI:** Global `Ctrl+K` / `⌘K` Spotlight navigation, full English & Arabic (RTL) localization, and Dark/Light themes.
 
 ## 🛠 Tech Stack
 

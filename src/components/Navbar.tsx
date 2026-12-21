@@ -71,6 +71,16 @@ export default function Navbar() {
 
                     {/* Right side */}
                     <div className="hidden md:flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-border bg-card/70 text-xs text-muted-foreground hover:text-foreground hover:border-accent/40 transition-colors"
+                            aria-label="Open command palette"
+                            title="Command Palette (Ctrl+K)"
+                        >
+                            <Search size={13} />
+                            <kbd className="font-mono text-[10px]">Ctrl K</kbd>
+                        </button>
                         <button onClick={toggleLanguage} className="flex items-center gap-2 p-2 px-3 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors font-medium text-sm">
                             <Languages size={18} />
                             {i18n.language === 'ar' ? 'En' : 'ع'}
