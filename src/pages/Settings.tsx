@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 import { useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import { User, Lock, CreditCard, Save, Eye, EyeOff, AlertTriangle } from "lucide-react";
+import { User, Lock, CreditCard, Save, Eye, EyeOff, AlertTriangle, Copy, Check } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -12,9 +12,11 @@ type ProfileFormValues = { name: string; email: string; reportFrequency?: 'weekl
 type PasswordFormValues = { currentPassword: string; newPassword: string; confirmPassword: string };
 
 export default function Settings() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const isAr = Boolean(i18n.resolvedLanguage?.startsWith("ar") || i18n.language?.startsWith("ar"));
     const { user, updateProfile, updatePassword, createCheckoutSession, api, loadUser } = useApp();
     const [activeTab, setActiveTab] = useState("profile");
+    const [copiedCard, setCopiedCard] = useState(false);
     const location = useLocation();
 
     const profileSchema = useMemo(() => z.object({
@@ -378,6 +380,38 @@ export default function Settings() {
                         <div className="mb-6">
                             <h2 className="text-2xl font-bold text-foreground">{t("settings.subscription.title")}</h2>
                             <p className="text-muted-foreground text-sm mt-1">{t("settings.subscription.desc")}</p>
+                        </div>
+
+                        {/* Stripe Sandbox / Test Mode Helper Banner */}
+                        <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                                <CreditCard size={18} className="text-amber-400 shrink-0 mt-0.5" />
+                                <div className="text-xs sm:text-sm">
+                                    <p className="font-semibold text-foreground">
+                                        {isAr ? "وضع الاختبار مفعّل (Stripe Sandbox Mode)" : "Stripe Test / Sandbox Mode Active"}
+                                    </p>
+                                    <p className="text-muted-foreground mt-0.5">
+                                        {isAr
+                                            ? "لا يتم خصم أي مبالغ حقيقية. استخدم بطاقة اختبار Stripe الرسمية (أي تاريخ مستقبلي + أي 3 أرقام CVC):"
+                                            : "No real charges are made. Use Stripe's official test card (any future expiry & any 3-digit CVC):"}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    navigator.clipboard.writeText("4242424242424242").then(() => {
+                                        setCopiedCard(true);
+                                        toast.success(isAr ? "تم نسخ رقم بطاقة الاختبار!" : "Test card number copied!");
+                                        setTimeout(() => setCopiedCard(false), 2000);
+                                    });
+                                }}
+                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border hover:border-amber-400/50 text-xs font-mono font-semibold text-foreground shrink-0 self-start sm:self-center transition-colors"
+                                dir="ltr"
+                            >
+                                <span>4242 4242 4242 4242</span>
+                                {copiedCard ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} className="text-muted-foreground" />}
+                            </button>
                         </div>
 
                         <div className="bg-muted/30 border border-border rounded-xl p-6 mb-6">
