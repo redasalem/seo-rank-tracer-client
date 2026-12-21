@@ -102,7 +102,7 @@ export default function Navbar() {
                                     key={link.path}
                                     to={link.path}
                                     data-tour={link.tour}
-                                    className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs xl:text-sm font-medium whitespace-nowrap transition-all ${
+                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs xl:text-[13px] font-medium whitespace-nowrap transition-all ${
                                         isActive(link.path)
                                             ? "bg-accent/18 text-accent border border-accent/35 shadow-[0_0_16px_rgba(167,139,250,0.2)]"
                                             : isHome && !isScrolled
@@ -192,7 +192,7 @@ export default function Navbar() {
                                     >
                                         {user.name.charAt(0).toUpperCase()}
                                     </div>
-                                    <span className="hidden xl:inline text-foreground font-medium max-w-[76px] truncate" title={user.name}>
+                                    <span className="hidden 2xl:inline text-foreground font-medium max-w-[76px] truncate" title={user.name}>
                                         {user.name}
                                     </span>
                                     {user.isDemo ? (
