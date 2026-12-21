@@ -83,6 +83,28 @@ export interface CompetitorData {
     topKeywords: { keyword: string; position: number; url: string }[];
 }
 
+export interface ComparedSite {
+    url: string;
+    domain: string;
+    overallScore: number;
+    loadTime: number;
+    pageSize: number;
+    wordCount: number;
+    categories: { seo: number; performance: number; accessibility: number; bestPractices: number };
+    lighthouse?: { performance: number | null; accessibility: number | null; bestPractices: number | null; seo: number | null } | null;
+    issues: { severity: string; category: string; message: string; recommendation: string }[];
+    advancedSEO?: { hasSSL: boolean; hasRobotsTxt: boolean; hasSitemap: boolean; schemaTypes: string[] };
+}
+
+export interface ComparisonResult {
+    siteA: ComparedSite;
+    siteB: ComparedSite;
+    winner: "A" | "B" | "tie";
+    scoreDiff: number;
+    metrics: { key: string; label: string; a: number; b: number; unit: string; winner: "A" | "B" | "tie" }[];
+    aiVerdict: string;
+}
+
 export interface AppContextType {
     user: User | null;
     token: string | null;
@@ -104,7 +126,9 @@ export interface AppContextType {
     getAnalysis: (id: string) => Promise<{ success: boolean; data?: AnalysisRecord; message?: string }>;
     toggleShareAnalysis: (id: string, enabled?: boolean) => Promise<{ success: boolean; isPublicShared?: boolean; shareToken?: string | null; message?: string }>;
     getPublicAnalysis: (token: string) => Promise<{ success: boolean; data?: AnalysisRecord; message?: string }>;
+    compareUrls: (urlA: string, urlB: string, language?: string) => Promise<{ success: boolean; comparison?: ComparisonResult; message?: string }>;
     sendAiChatMessage: (id: string, message: string, history?: { role: string; content: string }[], language?: string) => Promise<{ success: boolean; reply?: string; message?: string }>;
+    streamAiChatMessage: (id: string, message: string, history: { role: string; content: string }[], language: string, onChunk: (chunk: string) => void) => Promise<{ success: boolean; message?: string }>;
     getAnalysisHistory: (params?: { page?: number, limit?: number }) => Promise<{ success: boolean; data?: AnalysisRecord[]; totalPages?: number; total?: number; page?: number; message?: string }>;
     updateProfile: (name: string, email: string, reportFrequency?: string, language?: string) => Promise<{ success: boolean; message?: string }>;
     updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
@@ -492,6 +516,81 @@ export function AddProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const compareUrls = async (urlA: string, urlB: string, language: string = "en") => {
+        try {
+            const { data } = await api.post('/api/analysis/compare', { urlA, urlB, language }, { timeout: 60000 });
+            return { success: true, comparison: data.comparison as ComparisonResult };
+        } catch (error: unknown) {
+            return { success: false, message: getAxiosErrorMessage(error, "Failed to compare websites") };
+        }
+    };
+
+    const streamAiChatMessage = async (
+        id: string,
+        message: string,
+        history: { role: string; content: string }[],
+        language: string,
+        onChunk: (chunk: string) => void
+    ): Promise<{ success: boolean; message?: string }> => {
+        try {
+            const currentToken = localStorage.getItem("token");
+            const response = await fetch(`${BACKEND_URL}/api/analysis/${id}/ai-chat/stream`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
+                },
+                credentials: "include",
+                body: JSON.stringify({ message, history, language }),
+            });
+
+            if (!response.ok || !response.body) {
+                // Graceful fallback to non-streaming endpoint
+                const fallback = await sendAiChatMessage(id, message, history, language);
+                if (fallback.success && fallback.reply) {
+                    onChunk(fallback.reply);
+                    return { success: true };
+                }
+                return { success: false, message: fallback.message || "AI stream failed" };
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed.startsWith("data:")) continue;
+                    const payloadStr = trimmed.slice(5).trim();
+                    if (!payloadStr) continue;
+                    try {
+                        const payload = JSON.parse(payloadStr) as { chunk?: string; done?: boolean; error?: string };
+                        if (payload.error) return { success: false, message: payload.error };
+                        if (payload.chunk) onChunk(payload.chunk);
+                    } catch {
+                        // ignore partial JSON frame
+                    }
+                }
+            }
+
+            return { success: true };
+        } catch {
+            const fallback = await sendAiChatMessage(id, message, history, language);
+            if (fallback.success && fallback.reply) {
+                onChunk(fallback.reply);
+                return { success: true };
+            }
+            return { success: false, message: fallback.message || "Failed to stream AI reply" };
+        }
+    };
+
     const getAnalysisHistory = async (params?: { page?: number, limit?: number }) => {
         try {
             const queryParams = new URLSearchParams();
@@ -666,8 +765,10 @@ export function AddProvider({ children }: { children: ReactNode }) {
                 getAnalysis,
                 toggleShareAnalysis,
                 getPublicAnalysis,
+                compareUrls,
                 getAnalysisHistory,
                 sendAiChatMessage,
+                streamAiChatMessage,
                 updateProfile,
                 updatePassword,
                 getNotifications,

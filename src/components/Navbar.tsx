@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
-import { Search, BarChart3, History, LogOut, Menu, X, Target, Sun, Moon, ChartNoAxesColumnIcon, Settings as SettingsIcon, Users, Languages, Shield } from "lucide-react";
+import { Search, BarChart3, History, LogOut, Menu, X, Target, Sun, Moon, ChartNoAxesColumnIcon, Settings as SettingsIcon, Users, Languages, Shield, Swords } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import NotificationBell from "./NotificationBell";
@@ -39,6 +39,7 @@ export default function Navbar() {
     const navLinks = [
         { path: "/dashboard", label: t("navbar.dashboard"), icon: <BarChart3 size={18} />, tour: "dashboard" },
         { path: "/analyze", label: t("navbar.analyze"), icon: <Search size={18} />, tour: "analyze" },
+        { path: "/compare", label: i18n.language === "ar" ? "مقارنة" : "Compare", icon: <Swords size={18} /> },
         { path: "/rank-tracker", label: t("navbar.rankTracker"), icon: <Target size={18} />, tour: "rank-tracker" },
         { path: "/competitors", label: t("navbar.competitors"), icon: <Users size={18} /> },
         { path: "/history", label: t("navbar.history"), icon: <History size={18} /> },

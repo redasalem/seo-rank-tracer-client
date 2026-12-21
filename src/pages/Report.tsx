@@ -98,7 +98,7 @@ export default function Report() {
     const contentRef = useRef<HTMLDivElement>(null);
     const { t, i18n } = useTranslation();
     const { id } = useParams();
-    const { getAnalysis, sendAiChatMessage, exportAnalysisPdf, toggleShareAnalysis } = useApp();
+    const { getAnalysis, streamAiChatMessage, exportAnalysisPdf, toggleShareAnalysis } = useApp();
     const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
     const [loading, setLoading] = useState(true);
     const [generatingAi, setGeneratingAi] = useState(false);
@@ -194,25 +194,46 @@ export default function Report() {
         setLoading(false);
     };
 
-    const handleSendChat = async (e?: React.FormEvent) => {
+    const handleSendChat = async (e?: React.FormEvent, presetPrompt?: string) => {
         if (e) e.preventDefault();
-        if (!id || !analysis || !chatInput.trim()) return;
+        const userMsg = (presetPrompt ?? chatInput).trim();
+        if (!id || !analysis || !userMsg || generatingAi) return;
 
-        const userMsg = chatInput.trim();
         setChatInput("");
-
-        const newHistory = [...chatHistory, { role: "user" as const, content: userMsg }];
-        setChatHistory(newHistory);
+        const prevHistory = [...chatHistory];
+        setChatHistory([...prevHistory, { role: "user", content: userMsg }, { role: "ai", content: "" }]);
         setGeneratingAi(true);
 
-        const res = await sendAiChatMessage(id, userMsg, chatHistory, i18n.language);
-        if (res.success && res.reply) {
-            setChatHistory([...newHistory, { role: "ai" as const, content: res.reply }]);
-        } else {
-            setChatHistory([...newHistory, { role: "ai" as const, content: t("report.ai.error") || "Error generating response. Please try again." }]);
+        let accumulated = "";
+        const res = await streamAiChatMessage(id, userMsg, prevHistory, i18n.language, (chunk) => {
+            accumulated += chunk;
+            const snapshot = accumulated;
+            setChatHistory([...prevHistory, { role: "user", content: userMsg }, { role: "ai", content: snapshot }]);
+        });
+
+        if (!res.success && !accumulated) {
+            setChatHistory([
+                ...prevHistory,
+                { role: "user", content: userMsg },
+                { role: "ai", content: res.message || t("report.ai.error") || "Error generating response. Please try again." },
+            ]);
         }
         setGeneratingAi(false);
     };
+
+    const quickPrompts = i18n.language === "ar"
+        ? [
+              "اكتب خطة لإصلاح أخطر 3 مشاكل في موقعي",
+              "اكتب لي Title و Meta Description محسّنين للـ SEO بصيغة HTML",
+              "ولّد لي كود JSON-LD Schema جاهز للنسخ لموقعي",
+              "إزاي أحسّن Core Web Vitals و LCP؟",
+          ]
+        : [
+              "Give me a priority plan to fix my top 3 critical issues",
+              "Write optimized HTML <title>, meta description & OpenGraph tags",
+              "Generate ready-to-paste JSON-LD Schema markup for this page",
+              "How do I improve my Core Web Vitals (LCP & CLS)?",
+          ];
 
     const getScoreClass = (s: number) => {
         if (s >= 80) return "score-good";
@@ -985,30 +1006,67 @@ export default function Report() {
                                                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                                     ) : (
                                                         <div className="prose prose-sm dark:prose-invert max-w-none">
-                                                            <Markdown>{msg.content}</Markdown>
+                                                            {msg.content ? (
+                                                                <Markdown
+                                                                    components={{
+                                                                        pre({ children }) {
+                                                                            return (
+                                                                                <div className="relative group my-2">
+                                                                                    <pre className="rounded-xl bg-muted/80 p-3 overflow-x-auto text-xs border border-border">
+                                                                                        {children}
+                                                                                    </pre>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() => {
+                                                                                            const codeText =
+                                                                                                typeof children === "object" && children !== null && "props" in children
+                                                                                                    ? String((children as { props?: { children?: unknown } }).props?.children || "")
+                                                                                                    : String(children || "");
+                                                                                            navigator.clipboard.writeText(codeText.trim()).then(() => {
+                                                                                                toast.success(i18n.language === "ar" ? "تم نسخ الكود!" : "Code copied!");
+                                                                                            });
+                                                                                        }}
+                                                                                        className="absolute top-2 right-2 px-2 py-1 rounded-md bg-card/90 border border-border text-[10px] font-semibold text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1"
+                                                                                    >
+                                                                                        <Copy size={11} />
+                                                                                        {i18n.language === "ar" ? "نسخ" : "Copy"}
+                                                                                    </button>
+                                                                                </div>
+                                                                            );
+                                                                        },
+                                                                    }}
+                                                                >
+                                                                    {msg.content}
+                                                                </Markdown>
+                                                            ) : (
+                                                                <div className="flex gap-1 py-1">
+                                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></span>
+                                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></span>
+                                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></span>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
                                         ))
                                     )}
-                                    {generatingAi && (
-                                        <div className="flex gap-3 flex-row">
-                                            <div className="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center shrink-0">
-                                                <Bot size={16} />
-                                            </div>
-                                            <div className="max-w-[80%] rounded-2xl rounded-tl-sm px-4 py-3 bg-card border border-border shadow-sm flex items-center gap-2">
-                                                <div className="flex gap-1">
-                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></span>
-                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></span>
-                                                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
                                     <div ref={chatEndRef} />
                                 </div>
-                                <div className="p-3 bg-card border-t border-border">
+                                <div className="p-3 bg-card border-t border-border space-y-2.5">
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {quickPrompts.map((prompt) => (
+                                            <button
+                                                key={prompt}
+                                                type="button"
+                                                disabled={generatingAi}
+                                                onClick={() => handleSendChat(undefined, prompt)}
+                                                className="text-[11px] px-2.5 py-1 rounded-full bg-accent/10 hover:bg-accent/20 text-accent border border-accent/20 transition-colors disabled:opacity-50"
+                                            >
+                                                ✨ {prompt}
+                                            </button>
+                                        ))}
+                                    </div>
                                     <form onSubmit={handleSendChat} className="flex gap-2">
                                         <input
                                             type="text"

@@ -20,6 +20,7 @@ const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const CompleteRegistration = lazy(() => import("./pages/CompleteRegistration"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Analyze = lazy(() => import("./pages/Analyze"));
+const Compare = lazy(() => import("./pages/Compare"));
 const Report = lazy(() => import("./pages/Report"));
 const PublicReport = lazy(() => import("./pages/PublicReport"));
 const History = lazy(() => import("./pages/History"));
@@ -103,6 +104,7 @@ export default function App() {
                     <Route element={<ProtectedRoute />}>
                         <Route path="/dashboard" element={<PageTransition><Dashboard /></PageTransition>} />
                         <Route path="/analyze" element={<PageTransition><Analyze /></PageTransition>} />
+                        <Route path="/compare" element={<PageTransition><Compare /></PageTransition>} />
                         <Route path="/report/:id" element={<PageTransition><Report /></PageTransition>} />
                         <Route path="/history" element={<PageTransition><History /></PageTransition>} />
                         <Route path="/rank-tracker" element={<PageTransition><RankTracker /></PageTransition>} />
