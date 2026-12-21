@@ -41,8 +41,8 @@ Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/redasalem/seo-rank-tracer-frontend.git
-   cd seo-rank-tracer-frontend
+   git clone https://github.com/redasalem/seo-rank-tracer-client.git
+   cd seo-rank-tracer-client
    ```
 
 2. Install dependencies:
