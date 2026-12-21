@@ -79,7 +79,7 @@ interface CapabilityCard {
 
 export default function Hero() {
     const { t, i18n } = useTranslation();
-    const isAr = i18n.language === "ar";
+    const isAr = Boolean(i18n.resolvedLanguage?.startsWith("ar") || i18n.language?.startsWith("ar"));
     const { demoLogin, user } = useApp();
     const [url, setUrl] = useState("");
     const [demoLoading, setDemoLoading] = useState(false);
@@ -321,7 +321,7 @@ export default function Hero() {
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/*  2. "WHAT RANKBOOST DOES" — 4 COSMIC GLASS CARDS (Neomathic Style) */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <section id="capabilities" className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 z-10">
+            <section id="capabilities" className="relative scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 z-10">
                 {/* Section Header Row */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                     <div>

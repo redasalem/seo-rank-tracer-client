@@ -61,7 +61,7 @@ function TourComponent({ run, onFinish }: { run: boolean; onFinish: () => void }
                 arrowColor: "var(--card)",
                 backgroundColor: "var(--card)",
                 textColor: "var(--foreground)",
-                primaryColor: "hsl(var(--primary))",
+                primaryColor: "var(--accent)",
                 overlayColor: "rgba(0, 0, 0, 0.6)",
             }}
             styles={{
@@ -80,7 +80,7 @@ function TourComponent({ run, onFinish }: { run: boolean; onFinish: () => void }
                     lineHeight: "1.6",
                 },
                 buttonPrimary: {
-                    backgroundColor: "hsl(var(--primary))",
+                    backgroundColor: "var(--accent)",
                     borderRadius: "10px",
                     padding: "8px 18px",
                     fontSize: "14px",

@@ -53,7 +53,7 @@ export default function FAQ() {
     };
 
     return (
-        <section id="faq" className="relative w-full max-w-4xl mx-auto px-4 py-24 overflow-hidden">
+        <section id="faq" className="relative scroll-mt-24 w-full max-w-4xl mx-auto px-4 py-24 overflow-hidden">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}

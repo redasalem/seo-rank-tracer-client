@@ -219,11 +219,11 @@ export default function Dashboard() {
                             <div className="h-[250px] w-full">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <LineChart data={stats!.historyData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                                        <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} dy={10} />
-                                        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} reversed={true} domain={['dataMin', 'dataMax + 10']} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                                        <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} tickLine={false} axisLine={false} dy={10} />
+                                        <YAxis stroke="var(--muted-foreground)" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} tickLine={false} axisLine={false} reversed={true} domain={['dataMin', 'dataMax + 10']} />
                                         <Tooltip content={<CustomTooltip />} />
-                                        <Line type="monotone" dataKey="averageRank" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: "hsl(var(--background))", strokeWidth: 2 }} activeDot={{ r: 6 }} animationDuration={1500} />
+                                        <Line type="monotone" dataKey="averageRank" stroke="#b794f4" strokeWidth={3} dot={{ r: 4, fill: "var(--background)", stroke: "#b794f4", strokeWidth: 2 }} activeDot={{ r: 6, fill: "#f5b971", stroke: "#ffffff", strokeWidth: 2 }} animationDuration={1500} />
                                     </LineChart>
                                 </ResponsiveContainer>
                             </div>
@@ -251,8 +251,8 @@ export default function Dashboard() {
                                             ))}
                                         </Pie>
                                         <Tooltip 
-                                            contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '12px' }}
-                                            itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
+                                            contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', borderRadius: '12px', color: 'var(--foreground)' }}
+                                            itemStyle={{ color: 'var(--foreground)', fontWeight: 'bold' }}
                                         />
                                     </PieChart>
                                 </ResponsiveContainer>

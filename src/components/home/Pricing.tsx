@@ -34,7 +34,7 @@ export default function Pricing() {
     const maxFeatures = (t("pricing.max.features", { returnObjects: true }) as string[]) || [];
 
     return (
-        <section id="pricing" className="relative md:min-h-screen flex flex-col justify-center items-center max-lg:py-24">
+        <section id="pricing" className="relative scroll-mt-24 md:min-h-screen flex flex-col justify-center items-center max-lg:py-24">
             <div className="bg-dot-pattern absolute inset-0 -z-1 opacity-10"></div>
             <div className="max-w-6xl w-full mx-auto px-4 ">
                 <motion.div
@@ -76,7 +76,7 @@ export default function Pricing() {
                                 </li>
                             ))}
                         </ul>
-                        <Link to={freeBtnLink} className="block w-full py-3 rounded-xl bg-card border border-border text-foreground font-semibold text-center text-sm hover:bg-accent/10 hover:border-accent/30 transition-all">
+                        <Link to={freeBtnLink} className="block w-full py-3 rounded-full bg-card border border-border text-foreground font-semibold text-center text-sm hover:bg-accent/10 hover:border-accent/30 transition-all">
                             {user ? t("pricing.free.btn_loggedin", "Go to Dashboard") : t("pricing.free.btn", "Get Started Free")}
                         </Link>
                     </motion.div>

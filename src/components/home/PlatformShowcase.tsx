@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 
 export function PlatformShowcase() {
     const { i18n } = useTranslation();
-    const isAr = i18n.language === "ar";
+    const isAr = Boolean(i18n.resolvedLanguage?.startsWith("ar") || i18n.language?.startsWith("ar"));
     const { demoLogin, user } = useApp();
     const navigate = useNavigate();
     const [launching, setLaunching] = useState(false);
@@ -30,7 +30,7 @@ export function PlatformShowcase() {
     };
 
     return (
-        <section id="showcase" className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <section id="showcase" className="relative scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 py-16">
             {/* Header Row matching Neomathic "FEATURED WORK / Recent Projects" */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
                 <div>
@@ -186,7 +186,7 @@ export function PlatformShowcase() {
 
 export function CosmicCTA() {
     const { i18n } = useTranslation();
-    const isAr = i18n.language === "ar";
+    const isAr = Boolean(i18n.resolvedLanguage?.startsWith("ar") || i18n.language?.startsWith("ar"));
     const { demoLogin, user } = useApp();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
